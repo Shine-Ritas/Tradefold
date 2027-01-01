@@ -16,6 +16,7 @@ import {
   Plus,
   Upload,
   Download,
+  Share2,
   Wallet,
   Target,
   Scale,
@@ -46,6 +47,7 @@ const $ = (s) => document.querySelector(s),
     Plus,
     Upload,
     Download,
+    Share2,
     Wallet,
     Target,
     Scale,
@@ -851,7 +853,7 @@ function render() {
             icon("ChevronDown", 14),
         );
   $("main").innerHTML =
-    `<div class="row heading"><div><h1>${tab === "Calendar" ? "P&L calendar" : tab}</h1><p>${completed} completed ${completed === 1 ? "trade" : "trades"} · ${esc(currency)} · ${esc(zone)}</p></div><div class="tools">${currencies()}${datesButton}${btn("day:" + today, icon("BookOpen") + "Daily journal", "primary")}</div></div>${portfolio()}` +
+    `<div class="row heading"><div><h1>${tab === "Calendar" ? "P&L calendar" : tab}</h1><p>${completed} completed ${completed === 1 ? "trade" : "trades"} · ${esc(currency)} · ${esc(zone)}</p></div><div class="tools">${currencies()}${datesButton}${t.length && ["Calendar", "Analytics"].includes(tab) ? btn("share", icon("Share2") + "Share card") : ""}${btn("day:" + today, icon("BookOpen") + "Daily journal", "primary")}</div></div>${portfolio()}` +
     (tab === "Calendar"
       ? cards(t) + calendar(t)
       : tab === "Analytics"
@@ -1195,6 +1197,29 @@ document.addEventListener("click", (e) => {
     case "close":
       dialog.close();
       break;
+    case "share": {
+      const selection = {
+        events: range(),
+        start,
+        end,
+        sample,
+        currency,
+        precision,
+        warning: viewed().some((a) => a.currency === currency && a.missing),
+      };
+      import("./share.js")
+        .then(({ designer }) => {
+          if (!dialog.open)
+            designer({ dialog, modal, btn, icon, ...selection });
+        })
+        .catch(() =>
+          modal(
+            "Card unavailable",
+            "<p>Reload the dashboard to load the card designer.</p>",
+          ),
+        );
+      return;
+    }
     case "tab":
       tab = v;
       window.scrollTo(0, 0);

@@ -41,6 +41,16 @@ npm run demo
 
 The demo opens in your browser. If it doesn’t, use the link printed in the terminal. Keep that terminal open. Press Ctrl+C to stop, then run `npm run demo` in the same folder to reopen your journal. The port can change on each launch.
 
+## Share a performance card
+
+In **Calendar** or **Analytics**, select an account, currency and period with trading activity. Choose **Share card** to preview a square, Story or landscape image. Download the PNG and share it wherever you like.
+
+<p align="center">
+  <a href="docs/images/performance-card.png"><img src="docs/images/performance-card.png" width="500" alt="Tradefold sample performance card showing December's daily results, net P&amp;L and win rate"></a>
+</p>
+
+Cards hide money by default. Choose a net amount or enter the starting balance to show net P&L as a percentage of that balance. This simple ratio does not adjust for deposits or withdrawals. Account identifiers, balances and notes stay off the image. You can turn off the logo. Demo exports always carry a sample label.
+
 ## Explore the journal
 
 All figures and entries in these screenshots are synthetic. Click an image to see the full view.
