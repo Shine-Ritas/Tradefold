@@ -1822,3 +1822,243 @@ dialog.export-dialog {
     box-shadow: 0 0 0 6px var(--surface, white);
   }
 }
+
+.analytics-nav {
+  display: flex;
+  margin-bottom: 18px;
+}
+.analytics-nav .segment {
+  background: var(--raised, #e9eef8);
+}
+.analytics-nav button {
+  height: 36px;
+  padding-inline: 20px;
+  font-size: 13px;
+}
+.insight .row {
+  flex-wrap: wrap;
+}
+.insight p {
+  margin: 14px 0;
+}
+.insight h3 {
+  font-size: 13px;
+  margin: 24px 0 12px;
+}
+.measures,
+.session-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+.measure,
+.session-grid section {
+  border: 1px solid var(--border);
+  background: var(--inset, #f8faff);
+  border-radius: 14px;
+  padding: 18px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.insight small {
+  font-size: 12px;
+  line-height: 1.45;
+}
+.measure strong,
+.session-grid strong {
+  display: block;
+  font-size: clamp(20px, 1.8vw, 28px);
+  letter-spacing: -0.8px;
+  margin: 9px 0;
+}
+.session-grid .row {
+  font-weight: 610;
+  min-height: 30px;
+}
+.session-grid .drill {
+  font-size: 15px;
+  white-space: normal;
+  text-align: left;
+  height: auto;
+}
+.session-stats {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.session-stats b {
+  display: block;
+  color: var(--ink, #172742);
+  font-size: 14px;
+  margin-top: 3px;
+}
+.track {
+  height: 7px;
+  background: var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  margin: 14px 0;
+  color: var(--blue);
+}
+.track i {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  border-radius: 6px;
+}
+.trail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.trail .step {
+  padding: 0;
+  width: 30px;
+  height: 34px;
+  font-size: 12px;
+  border: 0;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.step.green {
+  color: var(--win, #087f60);
+}
+.step.red {
+  color: #cb304c;
+}
+[data-theme="dark"] .step.green {
+  color: #62e5b8;
+}
+[data-theme="dark"] .step.red {
+  color: #ff99aa;
+}
+.trail .step:hover {
+  outline: 1px solid currentColor;
+}
+.rule-status {
+  display: inline-block;
+  background: var(--soft);
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.rule-status.red {
+  background: color-mix(in srgb, currentColor 11%, transparent);
+}
+.insight table {
+  white-space: nowrap;
+}
+@media (max-width: 1050px) {
+  nav .tabs {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (max-width: 930px) {
+  .session-grid,
+  .measures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 740px) {
+  nav .tabs button {
+    font-size: 11px;
+    letter-spacing: -0.3px;
+  }
+  .analytics-nav .segment {
+    width: 100%;
+  }
+  .analytics-nav button {
+    flex: auto;
+    padding: 0 4px;
+  }
+  .measures,
+  .session-grid {
+    gap: 8px;
+  }
+  .session-grid {
+    grid-template-columns: 100%;
+  }
+  .measure,
+  .session-grid section {
+    padding: 12px;
+  }
+  .insight small {
+    font-size: 11px;
+  }
+  .insight .segment button {
+    height: 34px;
+  }
+  .insight .segment {
+    max-width: 100%;
+  }
+  .insight p {
+    font-size: 12px;
+  }
+  .measures .measure:last-child:nth-child(odd) {
+    grid-column: 1/-1;
+  }
+  .insight th,
+  .insight td {
+    padding: 9px 6px;
+  }
+}
+@media (max-width: 390px) {
+  nav .tabs {
+    gap: 1px;
+  }
+  nav .tabs button {
+    font-size: 10px;
+  }
+}
+.hour-grid {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  height: 164px;
+  background: linear-gradient(
+    transparent calc(42% - 1px),
+    var(--border) calc(42% - 1px) 42%,
+    transparent 42%
+  );
+}
+.hour-grid span {
+  position: relative;
+  text-align: center;
+}
+.hour-grid .hour,
+.hour-grid small {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  font-size: 11px;
+}
+.hour-grid .hour:before {
+  content: "";
+  position: absolute;
+  left: 18%;
+  width: 64%;
+  bottom: 58%;
+  height: var(--magnitude);
+  border-radius: 4px 4px 0 0;
+  background: currentColor;
+}
+.hour-grid .red:before {
+  top: 42%;
+  border-radius: 0 0 4px 4px;
+}
+.hour-grid .hour:hover {
+  background: var(--soft);
+}
+@media (max-width: 600px) {
+  .hour-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    height: 260px;
+    background-size: 100% 50%;
+  }
+}

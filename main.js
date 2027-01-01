@@ -17,6 +17,7 @@ import {
   Upload,
   Download,
   Share2,
+  Trophy,
   Wallet,
   Target,
   Scale,
@@ -48,6 +49,7 @@ const $ = (s) => document.querySelector(s),
     Upload,
     Download,
     Share2,
+    Trophy,
     Wallet,
     Target,
     Scale,
@@ -293,13 +295,16 @@ let db = { accounts: [], notes: {} },
   status = "Connecting",
   limit = 75,
   sample = false,
+  analysisView = "Overview",
+  split = true,
+  byDay = true,
   report = "Performance",
   reports,
   visible = [],
   accounts = [],
   formatMoney,
   formatTime;
-const labels = ["Calendar", "Analytics", "Trades", "Journal"];
+const labels = ["Calendar", "Analytics", "Trades", "Journal", "Prop firm"];
 const note = (k) => db.notes[k] || {};
 const dailyKey = (d) => (sample ? "demo" : selected) + ":" + d;
 const reviewed = (t) => !!note(t.group).reviewed;
@@ -344,27 +349,31 @@ function initialize(state) {
 }
 function sampleData() {
   const a = db.sample || demo(today);
+  const openTime = (t, i) =>
+    Date.parse(t.date + "T00:00:00Z") + ((i * 7) % 22) * 3600000;
   return {
     name: "Demo account",
     id: "demo",
     currency: "USD",
     precision: 2,
-    events: a.trades.map((t, i) => ({
-      ...t,
-      group: t.id,
-      account: "demo",
-      final: true,
-      result: t.pnl,
-      gross: t.pnl + 2,
-      fee: 0,
-      commission: -2,
-      swap: 0,
-      volume: 0.1,
-      size: 0.1,
-      hour: String(8 + (i % 12)).padStart(2, "0"),
-      time: +day(t.date) + i * 10000,
-      opened: +day(t.date) - i * 50000,
-    })),
+    events: a.trades
+      .map((t, i) => ({
+        ...t,
+        group: t.id,
+        account: "demo",
+        final: true,
+        result: t.pnl,
+        gross: t.pnl + 2,
+        fee: 0,
+        commission: -2,
+        swap: 0,
+        volume: 0.1,
+        size: 0.1,
+        hour: formatTime(openTime(t, i)).slice(11, 13),
+        time: openTime(t, i) + 1800000,
+        opened: openTime(t, i),
+      }))
+      .sort((a, b) => a.time - b.time),
   };
 }
 function select() {
@@ -409,9 +418,13 @@ function headline() {
       btn(
         "tab:" + label,
         icon(
-          ["CalendarDays", "ChartNoAxesCombined", "ArrowLeftRight", "BookOpen"][
-            i
-          ],
+          [
+            "CalendarDays",
+            "ChartNoAxesCombined",
+            "ArrowLeftRight",
+            "BookOpen",
+            "Trophy",
+          ][i],
           18,
         ) + label,
         label === tab ? "selected" : "",
@@ -835,6 +848,72 @@ function journal() {
     "</article>"
   );
 }
+// Store each evaluation as a reserved account document in the local notes table.
+// The key cannot match a position ID or a dated reflection.
+function evaluation() {
+  const list = viewed(),
+    account = list.length === 1 ? list[0] : null;
+  const key = account ? "evaluation-" + account.id : null;
+  const config = key ? db.notes[key]?.rules : null;
+  const example = sample && !config;
+  const last = account?.events.at(-1)?.date || today;
+  const demoDate = Number(last.slice(-2)) < 8 ? shift(month(last), -1) : last;
+  return { account, key, config, example, date: sample ? demoDate : today };
+}
+function showInsights(root, t) {
+  const register = (label, events, positions, cls = "", title = "") =>
+    btn(
+      "drill:" +
+        (drillRows.push({ label: title || label, events, positions }) - 1),
+      esc(label) + (cls ? "" : " ›"),
+      cls ? "step " + cls : "drill",
+      esc(title),
+    );
+  import("./analytics-panels.js")
+    .then((m) => {
+      if (!root.isConnected) return;
+      drillRows = [];
+      const common = { money, esc, segment, btn, precision, drill: register };
+      if (tab === "Prop firm") {
+        const { account, config, example, date } = evaluation();
+        root.innerHTML = m.propPanel({
+          ...common,
+          account,
+          example,
+          rules: config || (example ? m.defaults("UTC", date, true) : null),
+        });
+      } else
+        root.innerHTML =
+          analysisView === "Sessions"
+            ? m.sessionPanel({ ...common, t, split, zone: esc(zone) })
+            : m.streakPanel({ ...common, t, byDay });
+    })
+    .catch(() => {
+      root.innerHTML =
+        "<article>Unable to load this panel. Refresh the dashboard.</article>";
+    });
+}
+function configureEvaluation() {
+  const { account, key, config, date } = evaluation();
+  if (!account) return;
+  import("./analytics-panels.js").then((m) =>
+    m.editRules({
+      modal,
+      esc,
+      precision,
+      rules: config || m.defaults(sample ? "UTC" : zone, date, sample),
+      save: async (rules) => {
+        db.notes[key] = await post("note", {
+          id: key,
+          details: { rules, photos: [] },
+          images: [],
+        });
+        dialog.close();
+        render();
+      },
+    }),
+  );
+}
 function render() {
   select();
   if (tab === "Calendar") alignCalendar();
@@ -853,24 +932,37 @@ function render() {
             icon("ChevronDown", 14),
         );
   $("main").innerHTML =
-    `<div class="row heading"><div><h1>${tab === "Calendar" ? "P&L calendar" : tab}</h1><p>${completed} completed ${completed === 1 ? "trade" : "trades"} · ${esc(currency)} · ${esc(zone)}</p></div><div class="tools">${currencies()}${datesButton}${t.length && ["Calendar", "Analytics"].includes(tab) ? btn("share", icon("Share2") + "Share card") : ""}${btn("day:" + today, icon("BookOpen") + "Daily journal", "primary")}</div></div>${portfolio()}` +
-    (tab === "Calendar"
-      ? cards(t) + calendar(t)
-      : tab === "Analytics"
-        ? cards(t) +
-          '<section class="charts">' +
-          chart(t) +
-          outcomes(t) +
-          '</section><article id="reports"></article>'
-        : tab === "Journal"
-          ? journal()
-          : tradeBrowser()) +
-    (!accounts.length
-      ? '<article class="setup"><h2>Connect your first account</h2><p>Run Start MT5 Sync.command with MT5 Desktop closed, or start Tradefold in Navigator → Services. Your history will appear here automatically.</p><div class="tools">' +
-        btn("connection", "Connection details") +
-        btn("demo", "Explore sample data") +
-        "</div></article>"
-      : "");
+    tab === "Prop firm"
+      ? '<div class="row heading"><div><h1>Prop firm</h1><p>Evaluation tracker · Realized results</p></div></div>' +
+        portfolio() +
+        '<div id="insights"></div>'
+      : `<div class="row heading"><div><h1>${tab === "Calendar" ? "P&L calendar" : tab}</h1><p>${completed} completed ${completed === 1 ? "trade" : "trades"} · ${esc(currency)} · ${esc(zone)}</p></div><div class="tools">${currencies()}${datesButton}${t.length && ["Calendar", "Analytics"].includes(tab) ? btn("share", icon("Share2") + "Share card") : ""}${btn("day:" + today, icon("BookOpen") + "Daily journal", "primary")}</div></div>${portfolio()}` +
+        (tab === "Calendar"
+          ? cards(t) + calendar(t)
+          : tab === "Analytics"
+            ? '<div class="analytics-nav">' +
+              segment(
+                ["Overview", "Sessions", "Streaks"],
+                analysisView,
+                "analysis",
+              ) +
+              "</div>" +
+              (analysisView !== "Overview"
+                ? '<div id="insights"></div>'
+                : cards(t) +
+                  '<section class="charts">' +
+                  chart(t) +
+                  outcomes(t) +
+                  '</section><article id="reports"></article>')
+            : tab === "Journal"
+              ? journal()
+              : tradeBrowser()) +
+        (!accounts.length
+          ? '<article class="setup"><h2>Connect your first account</h2><p>Run Start MT5 Sync.command with MT5 Desktop closed, or start Tradefold in Navigator → Services. Your history will appear here automatically.</p><div class="tools">' +
+            btn("connection", "Connection details") +
+            btn("demo", "Explore sample data") +
+            "</div></article>"
+          : "");
   if ($("#query"))
     $("#query").oninput = (e) => {
       filters.query = e.target.value;
@@ -885,8 +977,11 @@ function render() {
         $("#rows").innerHTML = trades();
       }),
   );
-  if ($("#reports"))
+  if ($("#insights")) showInsights($("#insights"), t);
+  const reportRoot = $("#reports");
+  if (reportRoot)
     import("./reports.js").then((m) => {
+      if (!reportRoot.isConnected) return;
       reports = m;
       drillRows = [];
       if ($("#reports"))
@@ -1250,6 +1345,17 @@ document.addEventListener("click", (e) => {
     case "mode":
       mode = v;
       break;
+    case "analysis":
+      analysisView = v;
+      break;
+    case "sessions":
+      split = v === "Split overlaps";
+      break;
+    case "streaks":
+      byDay = v === "Days";
+      break;
+    case "rules":
+      return configureEvaluation();
     case "report":
       report = v;
       break;
@@ -1419,6 +1525,10 @@ async function boot() {
       focus = Number(last.slice(-2)) < 8 ? shift(month(last), -1) : last;
     } else if (last && last < month(today)) focus = last;
     render();
+    // Refresh daily room at the configured reset even when no new trades arrive.
+    setInterval(() => {
+      if (tab === "Prop firm" && !dialog.open && !document.hidden) render();
+    }, 60000);
     if (db.sample) return;
     sync();
     setInterval(sync, 45000);

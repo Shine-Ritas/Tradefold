@@ -1,3 +1,4 @@
+import { sessions } from "./insights.js";
 import { stats, day } from "./data";
 export function reportView({
   t,
@@ -162,17 +163,6 @@ export function reportView({
         });
       break;
     case "Time": {
-      const hour = (z) =>
-        new Intl.DateTimeFormat("en-GB", {
-          hour: "2-digit",
-          hourCycle: "h23",
-          timeZone: z,
-        });
-      const sessions = [
-        ["Asia", "Asia/Tokyo"],
-        ["London", "Europe/London"],
-        ["New York", "America/New_York"],
-      ].map(([name, z]) => [name, hour(z)]);
       const weekday = new Intl.DateTimeFormat("en-US", {
         weekday: "long",
         timeZone: zone,
@@ -182,14 +172,7 @@ export function reportView({
         table("Entry weekday", (x) => weekday.format(x.opened)) +
         table(
           "Session",
-          (x) =>
-            sessions
-              .filter(([, f]) => {
-                let h = +f.format(x.opened);
-                return h >= 8 && h < 17;
-              })
-              .map(([l]) => l)
-              .join(" + ") || "Other",
+          (x) => sessions(x.opened).join(" + ") || "Outside sessions",
         ) +
         "<p>Sessions use 08:00–17:00 local time in Tokyo, London and New York. Overlaps appear together.</p>";
       break;

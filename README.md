@@ -70,6 +70,28 @@ All figures and entries in these screenshots are synthetic. Click an image to se
 
 </details>
 
+## Compare sessions and streaks
+
+Open **Analytics → Sessions** to compare trades by their first entry time. Tokyo, London and New York use 08:00–17:00 local time. Split overlaps to count each completed trade once, or choose **By market** to include overlaps in both markets. Select a session or entry hour to inspect the trades.
+
+Open **Analytics → Streaks** to switch between active trading days and completed positions. Daily results include partial closes. Trade streaks use the full result on final close. Flat results end a streak and inactive days are skipped. All streaks are limited to the selected dates.
+
+| Sessions and entry hours | Trading streaks |
+| --- | --- |
+| [![Session P&L and entry hours](docs/images/sessions.png)](docs/images/sessions.png) | [![Winning and losing streaks](docs/images/streaks.png)](docs/images/streaks.png) |
+
+## Track a prop firm evaluation
+
+Select one account, open **Prop firm** and enter your rules. The demo includes an example. Each account keeps one editable evaluation. The start date and daily reset clock are independent of the calendar filters.
+
+[![Sample prop firm evaluation with progress and loss limits](docs/images/prop-firm.png)](docs/images/prop-firm.png)
+
+- Profit targets and both loss allowances are percentages of the starting balance. The daily floor uses the balance at reset minus the daily allowance.
+- The overall floor uses either the starting balance or the highest balance after a realized close, minus the overall allowance. Touching a floor counts as a hit even if results recover later.
+- Active days have at least one close. The optional consistency check divides the best day's profit by positive net profit.
+
+**This dashboard estimates results from recorded closes.** It cannot verify floating losses, cash flows, missing history or a firm's specific equity rules. Check your provider's official dashboard for evaluation status.
+
 ## Make it yours
 
 Give the same agent a follow-up request.
