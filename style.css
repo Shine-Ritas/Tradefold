@@ -2062,3 +2062,371 @@ dialog.export-dialog {
     background-size: 100% 50%;
   }
 }
+
+/* Journal */
+.journal-space {
+  display: grid;
+  grid-template-columns: clamp(302px, 28vw, 390px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.journal-detail {
+  min-width: 0;
+  display: grid;
+  gap: 18px;
+}
+.day-index {
+  padding: 16px 12px;
+  position: sticky;
+  top: 14px;
+}
+.review-head,
+.date-tile,
+.day-score small,
+.day-copy b,
+.reflection h3,
+.write-note b,
+.journal-flag,
+.review-ring,
+.review-ring b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.review-head {
+  padding: 4px 8px 18px;
+  gap: 14px;
+}
+.review-head p {
+  margin-top: 3px;
+  font-size: 12px;
+}
+.review-ring,
+.review-ring b {
+  border-radius: 50%;
+  justify-content: center;
+}
+.review-ring {
+  width: 56px;
+  height: 56px;
+  background: conic-gradient(var(--blue) var(--progress), var(--border) 0);
+}
+.review-ring b {
+  background: var(--surface, white);
+  height: 46px;
+  width: 46px;
+  font-size: 13px;
+}
+.day-index .segment button {
+  flex: 1;
+  padding: 0 5px;
+  height: 32px;
+}
+.day-list {
+  margin-top: 12px;
+  max-height: clamp(280px, calc(100dvh - 320px), 850px);
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.day-item {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  text-align: left;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  padding: 12px 9px;
+  border: 1px solid transparent;
+  background: none;
+  box-shadow: none;
+  border-radius: 12px;
+  margin-bottom: 3px;
+}
+.day-item:hover,
+.journal-trade:hover,
+.write-note:hover {
+  background: var(--soft);
+}
+.day-item.picked {
+  background: var(--soft);
+  border-color: color-mix(in srgb, var(--blue) 34%, transparent);
+}
+.date-tile {
+  background: var(--inset, #f0f3f9);
+  border-radius: 10px;
+  padding: 5px;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 16px;
+  font-weight: 660;
+}
+.date-tile small {
+  text-transform: uppercase;
+  font-weight: 620;
+  font-size: 10px;
+}
+.picked .date-tile,
+.picked .date-tile small {
+  background: #3565f4;
+  color: white;
+}
+.day-copy small,
+.day-score small,
+.journal-trade small {
+  margin-top: 5px;
+}
+.day-copy small,
+.trade-preview,
+.journal-trade .instrument > span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.day-copy svg,
+.reflection h3 svg,
+.next-review,
+.write-note b {
+  color: var(--blue);
+}
+.day-score {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.day-score small {
+  justify-content: flex-end;
+  gap: 3px;
+}
+.day-focus .row,
+.day-trades .row {
+  flex-wrap: wrap;
+}
+.day-focus h2 {
+  font-size: 21px;
+}
+.day-status,
+.journal-flag {
+  border-radius: 20px;
+  background: var(--inset, #f1f4fa);
+  padding: 6px 10px;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 550;
+}
+.journal-space .done {
+  color: #06845d;
+  background: #12bd8517;
+}
+[data-theme="dark"] .journal-space .done {
+  color: #63deb6;
+}
+.day-metrics {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr 1.25fr;
+  gap: 12px;
+  margin: 24px 0;
+}
+.day-metrics strong {
+  display: block;
+  font-size: clamp(17px, 1.55vw, 24px);
+  margin-top: 6px;
+  letter-spacing: -0.6px;
+  overflow-wrap: anywhere;
+}
+.day-metrics small {
+  font-size: 12px;
+}
+.reflection {
+  border-top: 1px solid var(--border);
+  padding-top: 17px;
+}
+.reflection h3 {
+  font-size: 14px;
+  margin: 0;
+}
+.reflection select {
+  font-size: 12px;
+  height: 32px;
+  max-width: 100%;
+}
+.write-note {
+  display: flex;
+  justify-content: space-between;
+  white-space: normal;
+  text-align: left;
+  font-weight: 420;
+  line-height: 1.6;
+  padding: 15px;
+  background: var(--inset, #f6f8fc);
+  height: auto;
+  min-height: 72px;
+  width: 100%;
+  margin-top: 12px;
+  color: var(--secondary, #53627c);
+}
+.write-note span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.write-note b {
+  font-size: 12px;
+  flex: none;
+}
+.reflection img {
+  width: 82px;
+  height: 54px;
+  object-fit: cover;
+  margin: 10px 8px 0 0;
+  border-radius: 8px;
+}
+.day-trades {
+  padding-block: 10px;
+}
+.day-trades .row {
+  min-height: 49px;
+  padding-bottom: 8px;
+}
+.journal-trade {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(120px, 1fr) 1.4fr auto minmax(82px, 0.75fr) 15px;
+  border: 0;
+  box-shadow: none;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  height: auto;
+  padding: 16px 0;
+  text-align: left;
+  gap: 12px;
+  background: none;
+}
+.journal-trade strong {
+  text-align: right;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.journal-trade small {
+  display: block;
+}
+.journal-trade > svg,
+.trade-preview {
+  color: var(--muted);
+}
+.trade-preview {
+  font-weight: 450;
+  font-size: 12px;
+}
+.journal-back {
+  display: none;
+}
+.journal-empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+  padding: 60px 20px;
+}
+.journal-empty svg {
+  color: var(--blue);
+}
+@media (min-width: 801px) and (max-width: 1220px) {
+  .journal-space {
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .journal-space .journal-trade {
+    grid-template-columns: minmax(112px, 1fr) auto minmax(80px, 0.75fr) 15px;
+  }
+  .trade-preview {
+    display: none;
+  }
+  .day-metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .day-item {
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 800px) {
+  .journal-space {
+    display: block;
+  }
+  .day-index {
+    position: static;
+  }
+  .day-list {
+    max-height: 60dvh;
+  }
+  .journal-space:not(.reading) .journal-detail,
+  .reading .day-index {
+    display: none;
+  }
+  .journal-back {
+    display: flex;
+    color: var(--blue);
+    margin-bottom: 10px;
+  }
+  .day-focus h2 {
+    font-size: 18px;
+  }
+  .day-metrics {
+    grid-template-columns: repeat(2, 1fr);
+    margin: 18px 0;
+  }
+  .journal-trade {
+    grid-template-columns: minmax(105px, 1fr) auto minmax(65px, 0.7fr);
+    gap: 6px;
+  }
+  .journal-trade > svg,
+  .trade-preview {
+    display: none;
+  }
+  .journal-flag {
+    padding: 4px 6px;
+    font-size: 10px;
+  }
+  .journal-trade strong {
+    font-size: 12px;
+  }
+  .journal-trade .side {
+    display: none;
+  }
+  .journal-space .day-focus,
+  .journal-space .day-trades {
+    padding: 13px;
+  }
+}
+.review-head .open-pending {
+  margin-left: auto;
+  color: var(--blue);
+  border: 1px solid var(--border);
+  width: 32px;
+  height: 32px;
+}
+.day-index .day-item:not(.picked) {
+  border-color: transparent;
+}
+.day-index .day-item.picked {
+  box-shadow: inset 3px 0 var(--blue);
+}
+.journal-trade .instrument {
+  min-width: 0;
+}
+@media (max-width: 390px) {
+  .review-head {
+    gap: 8px;
+    padding-inline: 2px;
+  }
+  .review-head h2 {
+    font-size: 15px;
+  }
+  .review-head p {
+    font-size: 11px;
+  }
+}

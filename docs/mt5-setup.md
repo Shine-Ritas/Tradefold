@@ -37,7 +37,7 @@ The active account shows its current balance and sync time. Other accounts show 
 - In **Trades**, choose **Positions** to see one result per completed position. The date filter uses the final closing date. Choose **Exits** to see each realized amount on its own date. Wins and losses use the selected view’s amount.
 - Filter by direction, outcome or review status. Search multiple words across symbols, dates, ratings and journal fields. Use **Reset** to clear these filters without changing the date range.
 - In **Analytics**, select a report row label to inspect the matching trades. Growth tables show realized exits. Trade, time and journal reports show completed positions.
-- In **Journal**, choose **View unreviewed** to find positions awaiting review. Each position shares one journal across its exits. The detail panel includes the full exit sequence, even if some exits were outside the filtered period.
+- In **Journal**, choose **To review** to find positions awaiting review. Each position shares one journal across its exits. The detail panel includes the full exit sequence, even if some exits were outside the filtered period.
 - Use the sun or moon button to switch themes, or choose System in Settings to follow macOS.
 
 ## Data and calculation rules

@@ -70,6 +70,12 @@ All figures and entries in these screenshots are synthetic. Click an image to se
 
 </details>
 
+## Review a trading day
+
+Open **Journal** to compare daily P&L, filter for trades that need review or find days with reflections. Choose a day to see its results, notes, screenshots and individual exits. **Review next** opens an unfinished trade. Check **Mark as reviewed** and save to update progress.
+
+[![Journal with daily results, reflection and trade review progress](docs/images/journal-page.png)](docs/images/journal-page.png)
+
 ## Compare sessions and streaks
 
 Open **Analytics → Sessions** to compare trades by their first entry time. Tokyo, London and New York use 08:00–17:00 local time. Split overlaps to count each completed trade once, or choose **By market** to include overlaps in both markets. Select a session or entry hour to inspect the trades.

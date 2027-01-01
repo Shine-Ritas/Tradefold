@@ -1,3 +1,4 @@
+import { journalDays } from "./journal.js";
 import { balanceSummary, formatBalance } from "./balance.js";
 import { advance } from "./switch-check.js";
 import { selectTrades, reviewTotals } from "./review.js";
@@ -799,54 +800,135 @@ function positionSummary(t) {
  <details ${exits.length > 1 ? "open" : ""}><summary>${exits.length} exit${exits.length === 1 ? "" : "s"} · Shared position journal</summary>
  ${exits.map((x) => `<div class="exit-row ${x.id === t.id ? "current" : ""}"><span>${formatTime(x.time)}<small>${x.final ? "Final" : "Partial"}${x.price != null ? " · Price " + x.price : ""}</small></span><span>${x.volume} lots</span><b class="${sign(x.pnl)}">${money(x.pnl)}</b></div>`).join("")}</details></section>`;
 }
-function journal() {
-  const list = range(),
-    completed = normal(list),
-    dates = new Set(list.map((t) => t.date));
-  for (let k in db.notes) {
-    const [owner, date] = k.split(":");
-    if (
-      date &&
-      date >= start &&
-      date <= end &&
-      (sample
-        ? owner === "demo"
-        : owner !== "demo" &&
-          (owner === "all" || selected === "all" || owner === selected))
-    )
-      dates.add(date);
-  }
-  return (
-    '<article><div class="row"><h2>' +
-    completed.filter(reviewed).length +
-    " / " +
-    completed.length +
-    " trades reviewed</h2>" +
-    (completed.some((t) => !reviewed(t))
-      ? btn("unreviewed", "View unreviewed")
-      : "") +
-    btn("day:" + today, icon("Plus") + " Today’s reflection", "primary") +
-    "</div>" +
-    ([...dates]
-      .sort()
-      .reverse()
-      .slice(0, limit)
-      .map((d) =>
-        btn(
-          "day:" + d,
-          "<b>" +
-            fmt(d, { dateStyle: "full" }) +
-            "</b><p>" +
-            esc(note(dailyKey(d)).text || "Open daily notes and trades") +
-            "</p>",
-          "entry",
-        ),
-      )
-      .join("") ||
-      '<p class="empty">Select a date to write your first reflection.</p>') +
-    (dates.size > limit ? btn("more", "Show more") : "") +
-    "</article>"
+let journalScroll = 0,
+  journalDate = "",
+  journalFilter = "All days",
+  reading = false,
+  noteOwner = "";
+function journalOwners() {
+  return new Map(
+    sample
+      ? [["demo", "Demo account"]]
+      : [
+          ["all", "Portfolio"],
+          ...viewed()
+            .filter((a) => a.currency === currency)
+            .map((a) => [a.id, a.name]),
+        ],
   );
+}
+function journal(list) {
+  const owners = journalOwners();
+  const all = journalDays(list, db.notes, owners, start, end);
+  const total = count(list),
+    done = list.filter((e) => e.final && reviewed(e)).length;
+  const progress = total
+    ? Math.min(done === total ? 100 : 99, Math.round((100 * done) / total))
+    : 0;
+  const days = all.filter(
+    (d) =>
+      journalFilter === "All days" ||
+      (journalFilter === "To review"
+        ? d.reviewed < d.completed
+        : d.reflections.length),
+  );
+  const chosen = days.find((d) => d.date === journalDate) || days[0];
+  journalDate = chosen?.date || "";
+  if (chosen) limit = Math.max(limit, days.indexOf(chosen) + 1);
+  if (!owners.has(noteOwner)) noteOwner = "";
+  const left = `<article class="day-index">
+ <div class="review-head"><div class="review-ring" style="--progress:${progress}%"><b>${progress}%</b></div>
+ <div><h2>Review progress</h2><p>${done} of ${total} trades reviewed</p></div>${done < total ? btn("unreviewed", icon("ArrowUpRight", 18), "plain open-pending", "View unreviewed trades") : ""}</div>
+ ${segment(["All days", "To review", "With notes"], journalFilter, "journal-filter")}
+ <div class="day-list">${
+   days
+     .slice(0, limit)
+     .map((d) => {
+       const symbols = [...new Set(d.events.map((e) => e.symbol))];
+       const preview =
+         d.reflections.find((n) => n.text?.trim())?.text ||
+         symbols.slice(0, 3).join(" · ") +
+           (symbols.length > 3 ? " +" + (symbols.length - 3) : "") ||
+         "Screenshot";
+       return btn(
+         "journal-day:" + d.date,
+         `<span class="date-tile"><small>${fmt(d.date, { month: "short" })}</small>${d.date.slice(-2)}</span>
+ <span class="day-copy"><b>${fmt(d.date, { weekday: "long" })} ${d.reflections.length ? icon("BookOpen", 13) : ""}</b><small>${esc(preview)}</small></span>
+ <span class="day-score"><b class="${sign(d.total)}">${d.events.length ? money(d.total) : "—"}</b><small>${d.completed ? (d.reviewed === d.completed ? icon("Check", 13) + " Reviewed" : d.reviewed + "/" + d.completed + " reviewed") : d.events.length ? "Partial" : "Note only"}</small></span>`,
+         "day-item" + (d === chosen ? " picked" : ""),
+       );
+     })
+     .join("") || '<p class="empty">No matching days</p>'
+ }
+ ${days.length > limit ? btn("more", "Show more", "more-results") : ""}</div></article>`;
+  const right = chosen
+    ? journalDetail(chosen, owners)
+    : `<article class="journal-empty">${icon("BookOpen", 34)}<h2>${journalFilter === "To review" && total ? "All trades reviewed" : journalFilter === "With notes" ? "No daily notes yet" : "No entries in this period"}</h2><p>Choose another date range or write a reflection.</p>${btn("new-reflection", "Write a reflection")}</article>`;
+  return (
+    '<section class="journal-space ' +
+    (chosen && reading ? "reading" : "") +
+    '">' +
+    left +
+    right +
+    "</section>"
+  );
+}
+function journalDetail(d, owners) {
+  const scope =
+    noteOwner ||
+    d.reflections.find((n) => n.owner === selected)?.owner ||
+    d.reflections[0]?.owner ||
+    (owners.has(selected) ? selected : null) ||
+    owners.keys().next().value;
+  const id = scope + ":" + d.date,
+    j = note(id),
+    has = j.text?.trim() || j.photos?.length;
+  const options = [...owners]
+    .map(
+      ([k, name]) =>
+        '<option value="' +
+        esc(k) +
+        '" ' +
+        (k === scope ? "selected" : "") +
+        ">" +
+        esc(name) +
+        (d.reflections.some((n) => n.owner === k) ? " •" : "") +
+        "</option>",
+    )
+    .join("");
+  const completed = d.completed;
+  const stat = (l, v, c = "") =>
+    `<div><small>${l}</small><strong class="${c}">${v}</strong></div>`;
+  return `<div class="journal-detail">
+ <article class="day-focus">
+ ${btn("journal-back", icon("ChevronLeft") + "All days", "plain journal-back")}
+ <div class="row"><h2>${fmt(d.date, { dateStyle: "full" })}</h2>${completed ? '<span class="day-status ' + (completed === d.reviewed ? "done" : "") + '">' + d.reviewed + " of " + completed + " reviewed</span>" : ""}</div>
+ <div class="day-metrics">${stat("Realized P&L", d.events.length ? money(d.total) : "—", sign(d.total))}${stat("Closed trades", completed)}${stat("Win rate", completed ? d.rate.toFixed(1) + "%" : "—")}${stat("Wins / Losses / Flat", d.wins + " / " + d.loss + " / " + d.flat)}</div>
+ <div class="reflection"><div class="row"><h3>${icon("BookOpen", 17)} Daily reflection</h3>${owners.size > 1 ? '<select id="reflection-owner" aria-label="Reflection account">' + options + "</select>" : ""}</div>
+ ${btn("note:" + id, `<span>${has ? esc(j.text || "View screenshots") : "What went well? What would you change next time?"}</span><b>${icon(has ? "Pencil" : "Plus", 15)} ${has ? "Edit" : "Write"}</b>`, "write-note")}
+ ${(j.photos || []).map((k) => '<a href="/photo/' + esc(k) + '" target="_blank" rel="noopener"><img loading="lazy" alt="Chart screenshot" src="/photo/' + esc(k) + '"></a>').join("")}</div>
+ </article>
+ <article class="day-trades"><div class="row"><h2>Trade journal</h2>${completed > d.reviewed ? btn("trade:" + d.events.find((e) => e.final && !reviewed(e)).id, "Review next " + icon("ChevronRight", 14), "plain next-review") : ""}</div>
+ ${
+   d.events
+     .slice()
+     .reverse()
+     .map((t) => {
+       const n = note(t.group);
+       const info = [n.strategy, n.emotion, n.lesson || n.text || t.note]
+         .filter(Boolean)
+         .join(" · ");
+       return btn(
+         "trade:" + t.id,
+         `<span class="instrument"><i class="side ${t.side === "Buy" ? "green" : "red"}">${icon(t.side === "Buy" ? "ArrowUpRight" : "ArrowDownRight", 16)}</i><span>${esc(t.symbol)}${owners.size > 2 ? " · " + esc(owners.get(t.account)?.split(" · ").at(-1)) : ""}<small>${esc(t.side)} · ${formatTime(t.time).slice(11)}${t.final ? "" : " · Partial"}</small></span></span>
+ <span class="trade-preview">${esc(info || "Add trade notes")}${n.rating ? "<small>★ " + esc(n.rating) + " / 5</small>" : ""}</span>
+ <span class="journal-flag ${n.reviewed ? "done" : ""}">${n.reviewed ? icon("Check", 13) + " Reviewed" : "To review"}</span>
+ <strong class="${sign(t.pnl)}">${money(t.pnl)}</strong>${icon("ChevronRight", 15)}`,
+         "journal-trade",
+       );
+     })
+     .join("") || '<p class="empty">No closes on this day.</p>'
+ }</article></div>`;
 }
 // Store each evaluation as a reserved account document in the local notes table.
 // The key cannot match a position ID or a dated reflection.
@@ -915,6 +997,8 @@ function configureEvaluation() {
   );
 }
 function render() {
+  const oldList = $(".day-list");
+  const dayScroll = oldList?.clientHeight ? oldList.scrollTop : journalScroll;
   select();
   if (tab === "Calendar") alignCalendar();
   headline();
@@ -936,7 +1020,7 @@ function render() {
       ? '<div class="row heading"><div><h1>Prop firm</h1><p>Evaluation tracker · Realized results</p></div></div>' +
         portfolio() +
         '<div id="insights"></div>'
-      : `<div class="row heading"><div><h1>${tab === "Calendar" ? "P&L calendar" : tab}</h1><p>${completed} completed ${completed === 1 ? "trade" : "trades"} · ${esc(currency)} · ${esc(zone)}</p></div><div class="tools">${currencies()}${datesButton}${t.length && ["Calendar", "Analytics"].includes(tab) ? btn("share", icon("Share2") + "Share card") : ""}${btn("day:" + today, icon("BookOpen") + "Daily journal", "primary")}</div></div>${portfolio()}` +
+      : `<div class="row heading"><div><h1>${tab === "Calendar" ? "P&L calendar" : tab}</h1><p>${completed} completed ${completed === 1 ? "trade" : "trades"} · ${esc(currency)} · ${esc(zone)}</p></div><div class="tools">${currencies()}${datesButton}${t.length && ["Calendar", "Analytics"].includes(tab) ? btn("share", icon("Share2") + "Share card") : ""}${tab === "Journal" ? btn("new-reflection", icon("Plus") + "New reflection", "primary") : btn("day:" + today, icon("BookOpen") + "Daily journal", "primary")}</div></div>${portfolio()}` +
         (tab === "Calendar"
           ? cards(t) + calendar(t)
           : tab === "Analytics"
@@ -955,7 +1039,7 @@ function render() {
                   outcomes(t) +
                   '</section><article id="reports"></article>')
             : tab === "Journal"
-              ? journal()
+              ? journal(t)
               : tradeBrowser()) +
         (!accounts.length
           ? '<article class="setup"><h2>Connect your first account</h2><p>Run Start MT5 Sync.command with MT5 Desktop closed, or start Tradefold in Navigator → Services. Your history will appear here automatically.</p><div class="tools">' +
@@ -963,6 +1047,23 @@ function render() {
             btn("demo", "Explore sample data") +
             "</div></article>"
           : "");
+  if ($(".day-list")) {
+    journalScroll = dayScroll;
+    const list = $(".day-list");
+    list.scrollTop = dayScroll;
+    const picked = list.querySelector(".picked");
+    if (picked && list.clientHeight) {
+      const delta =
+        picked.getBoundingClientRect().top - list.getBoundingClientRect().top;
+      if (delta < 0 || delta + picked.offsetHeight > list.clientHeight)
+        list.scrollTop += delta;
+    }
+  }
+  if ($("#reflection-owner"))
+    $("#reflection-owner").onchange = (e) => {
+      noteOwner = e.target.value;
+      render();
+    };
   if ($("#query"))
     $("#query").oninput = (e) => {
       filters.query = e.target.value;
@@ -1079,6 +1180,16 @@ function openEntry(id, t) {
         photos: [...photos],
       };
       db.notes[id] = await post("note", { id, details, images });
+      if (tab === "Journal" && !t) {
+        [noteOwner, journalDate] = id.split(":");
+        if (journalDate < start || journalDate > end) {
+          start = month(journalDate);
+          end = shift(month(journalDate, 1), -1);
+          focus = journalDate;
+        }
+        journalFilter = "All days";
+        reading = true;
+      }
       dialog.close();
       render();
       toast("Journal saved");
@@ -1095,6 +1206,8 @@ function openEntry(id, t) {
 }
 function dates(s, e) {
   if (!s || !e || s > e) throw Error("Choose a valid date range");
+  reading = false;
+  journalDate = noteOwner = "";
   start = s;
   end = e;
   focus = e;
@@ -1315,7 +1428,52 @@ document.addEventListener("click", (e) => {
         );
       return;
     }
+    case "journal-filter":
+      journalFilter = v;
+      journalDate = noteOwner = "";
+      reading = false;
+      limit = 75;
+      render();
+      $(".day-list").scrollTop = 0;
+      return;
+    case "journal-day":
+      journalDate = v;
+      noteOwner = "";
+      reading = true;
+      break;
+    case "journal-back":
+      reading = false;
+      break;
+    case "new-reflection": {
+      const owners = journalOwners();
+      return modal(
+        "New reflection",
+        field("Date", "date", today, "date") +
+          (owners.size > 1
+            ? '<label>Reflection for<select name="owner">' +
+              [...owners]
+                .map(
+                  ([k, n]) =>
+                    '<option value="' +
+                    esc(k) +
+                    '" ' +
+                    (k === selected ? "selected" : "") +
+                    ">" +
+                    esc(n) +
+                    "</option>",
+                )
+                .join("") +
+              "</select></label>"
+            : ""),
+        "Continue",
+        ({ date, owner }) => {
+          if (!date) throw Error("Choose a date");
+          openEntry(owner ? owner + ":" + date : dailyKey(date));
+        },
+      );
+    }
     case "tab":
+      reading = false;
       tab = v;
       window.scrollTo(0, 0);
       limit = 75;
@@ -1428,12 +1586,16 @@ document.addEventListener("click", (e) => {
     case "accounts":
       return accountMenu();
     case "unit":
+      reading = false;
+      journalDate = noteOwner = "";
       limit = 75;
       currency = v;
       break;
     case "demo":
     case "exit":
     case "switch":
+      reading = false;
+      journalDate = noteOwner = "";
       sample = k === "demo";
       selected = v || "all";
       limit = 75;
