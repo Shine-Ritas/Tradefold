@@ -1,3 +1,4 @@
+import { scheduleSupport } from "./support.js";
 import { journalDays } from "./journal.js";
 import { balanceSummary, formatBalance } from "./balance.js";
 import { advance } from "./switch-check.js";
@@ -19,6 +20,7 @@ import {
   Download,
   Share2,
   Trophy,
+  Coffee,
   Wallet,
   Target,
   Scale,
@@ -51,6 +53,7 @@ const $ = (s) => document.querySelector(s),
     Download,
     Share2,
     Trophy,
+    Coffee,
     Wallet,
     Target,
     Scale,
@@ -1687,6 +1690,14 @@ async function boot() {
       focus = Number(last.slice(-2)) < 8 ? shift(month(last), -1) : last;
     } else if (last && last < month(today)) focus = last;
     render();
+    scheduleSupport({
+      dialog,
+      post,
+      modal,
+      icon,
+      btn,
+      shared: db.supportSchedule,
+    });
     // Refresh daily room at the configured reset even when no new trades arrive.
     setInterval(() => {
       if (tab === "Prop firm" && !dialog.open && !document.hidden) render();

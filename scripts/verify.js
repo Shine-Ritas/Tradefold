@@ -1,3 +1,4 @@
+import { DatabaseSync } from "node:sqlite";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -80,9 +81,23 @@ try {
   const daily = "demo:" + a.sample.trades[0].date;
   assert.ok((await a.post("note", { ...note, id: daily, images: [] })).ok);
   assert.equal((await b.state()).notes[id], undefined);
+  const first = await (await a.post("support")).json();
+  assert.equal(first.show, false);
+  assert.ok(first.next > Date.now());
   await stop(a.child);
+  const db = new DatabaseSync(
+    join(root, "copy A", ".tradefold-demo", "sample.sqlite"),
+  );
+  db.exec("update settings set value='1' where id='supportNext'");
+  db.close();
   const c = await start("copy A");
   assert.deepEqual(c.sample, a.sample);
+  const claims = await Promise.all(
+    [1, 2].map(async () => (await c.post("support")).json()),
+  );
+  assert.equal(claims.filter((x) => x.show).length, 1);
+  assert.equal(claims[0].next, claims[1].next);
+  assert.equal((await (await c.post("support")).json()).show, false);
   const saved = await c.state();
   assert.equal(saved.notes[daily].text, "Reviewed");
   assert.equal(saved.notes[id].photos[0], photo);

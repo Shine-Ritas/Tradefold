@@ -1,3 +1,4 @@
+import { reminder } from "./reminder.js";
 import { DatabaseSync } from "node:sqlite";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -81,6 +82,7 @@ function store(a) {
 }
 function state() {
   return {
+    supportSchedule: true,
     sample: samples?.load(),
     accounts: db
       .prepare("select summary,clock,synced from accounts order by rowid")
@@ -177,6 +179,26 @@ const server = createServer(async (req, res) => {
         samples.reset(body.generation);
         return json(state());
       }
+    }
+    if (url === "/api/support") {
+      // Claim an interval atomically across tabs and demo launches on different ports.
+      return json(
+        transaction(() => {
+          samples?.check(body.generation);
+          const next = Number(
+            db
+              .prepare("select value from settings where id='supportNext'")
+              .get()?.value,
+          );
+          const result = reminder(next);
+          if (result.next !== next)
+            run(
+              "insert or replace into settings values ('supportNext',?)",
+              String(result.next),
+            );
+          return result;
+        }),
+      );
     }
     if (url === "/api/sync") {
       if (process.env.TRADEFOLD_TEST)

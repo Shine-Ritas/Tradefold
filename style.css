@@ -2430,3 +2430,62 @@ dialog.export-dialog {
     font-size: 11px;
   }
 }
+
+dialog.support-prompt {
+  width: min(410px, 94vw);
+  padding: 30px 28px 16px;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 50% 0%, #ffcd381e, transparent 55%),
+    var(--surface, white);
+}
+.support-prompt form {
+  gap: 12px;
+}
+.support-prompt .row {
+  justify-content: center;
+}
+.support-prompt h2 {
+  font-size: 24px;
+  letter-spacing: -0.8px;
+}
+.support-prompt [aria-label="Close"] {
+  position: absolute;
+  right: 12px;
+  top: 10px;
+  width: 36px;
+  height: 36px;
+}
+.coffee-mark {
+  grid-row: 1;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 6px;
+  color: #362607;
+  background: #ffda43;
+  border-radius: 22px;
+  transform: rotate(-7deg);
+}
+.support-prompt p {
+  font-size: 14px;
+  line-height: 1.65;
+  margin: 0 4px 8px;
+  color: var(--secondary, #52607a);
+}
+.coffee-link {
+  background: #ffda32;
+  color: #231c0b;
+  text-decoration: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  font-weight: 700;
+  border-radius: 12px;
+}
+.coffee-link:hover {
+  background: #ffcf09;
+}
