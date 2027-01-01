@@ -2,7 +2,7 @@
 
 # Tradefold
 
-[![Verify](https://github.com/Shine-Ritas/Tradefold/actions/workflows/test.yml/badge.svg)](https://github.com/Shine-Ritas/Tradefold/actions/workflows/test.yml) ![Demo on macOS, Windows and Linux](https://img.shields.io/badge/demo-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-3266fa) ![Storage is local SQLite](https://img.shields.io/badge/storage-local%20SQLite-087e65)
+[![Verify](https://github.com/Shine-Ritas/Tradefold/actions/workflows/test.yml/badge.svg)](https://github.com/Shine-Ritas/Tradefold/actions/workflows/test.yml) ![Demo on macOS, Windows and Linux](https://img.shields.io/badge/demo-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-3266fa) ![Storage is local SQLite](https://img.shields.io/badge/storage-local%20SQLite-087e65) [![Support Tradefold on Buy Me a Coffee](https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/shine_is_slime)
 
 Review trading days, explore patterns and keep a private journal on your computer. Start with sample trades, then ask your coding agent to change any part of your copy.
 
@@ -80,3 +80,7 @@ Tradefold binds to the local machine. Anyone with access to your local session m
 | Live MT5 connector | macOS with MT5 Desktop | Separate journal and read-only history sync |
 
 The standalone demo never starts MT5. For live use, follow the [Mac setup and calculation guide](docs/mt5-setup.md). The website checks the active Desktop account while open. Verify your broker clock and compare results with account history before relying on totals.
+
+## Support Tradefold
+
+If Tradefold helps you review your trades, you can [buy me a coffee](https://buymeacoffee.com/shine_is_slime) to support continued development. Thanks for using Tradefold!
