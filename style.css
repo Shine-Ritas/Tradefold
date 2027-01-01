@@ -1732,3 +1732,15 @@ nav .picker .server {
     display: none;
   }
 }
+.demo-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  font-weight: 620;
+  color: var(--blue);
+}
+.demo-label small {
+  display: block;
+  margin-top: 4px;
+}

@@ -21,3 +21,7 @@ request.txt
 *.tmp
 *.ex5
 backups/
+
+# Local demo state and frontend build
+.tradefold-demo/
+dist-demo/

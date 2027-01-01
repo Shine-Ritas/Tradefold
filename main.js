@@ -269,7 +269,7 @@ const post = async (path, data = {}) => {
   const res = await fetch("/api/" + path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
+    body: JSON.stringify({ ...data, generation: db.sample?.generation }),
   });
   const result = await res.json();
   if (!res.ok) throw Error(result.error || "Local journal unavailable");
@@ -318,6 +318,7 @@ const stamp = (ms) =>
 const count = (t) => normal(t).length;
 function initialize(state) {
   db = state;
+  if (db.sample) sample = true;
   zone = db.zone || zone;
   const f = new Intl.DateTimeFormat("sv-SE", {
     timeZone: zone,
@@ -340,7 +341,7 @@ function initialize(state) {
     }
 }
 function sampleData() {
-  const a = demo(today);
+  const a = db.sample || demo(today);
   return {
     name: "Demo account",
     id: "demo",
@@ -415,11 +416,15 @@ function headline() {
       ),
     )
     .join("");
-  const picker = btn(
-    "accounts",
-    `<span><small>Viewing</small>${accountLabel(name)}</span>${icon("ChevronDown", 16)}`,
-    "picker",
-  );
+  const picker = db.sample
+    ? '<div class="demo-label">' +
+      icon("Wallet", 18) +
+      "<span>Demo account<small>Sample data · Saved locally</small></span></div>"
+    : btn(
+        "accounts",
+        `<span><small>Viewing</small>${accountLabel(name)}</span>${icon("ChevronDown", 16)}`,
+        "picker",
+      );
   $("header").innerHTML = `<nav>
  <div class="brand"><img src="/icon.svg" width="32" height="32" alt="">Tradefold</div>
  <div class="scope">${picker}${sample ? "" : balancePanel(viewed())}</div>
@@ -458,6 +463,7 @@ function balancePanel(list) {
   return `<div class="balance-info"><small>${icon("Wallet", 15)} ${label}</small><strong>${esc(formatBalance(amount, currency, digits))}</strong><small>${esc(detail)}</small></div>`;
 }
 function portfolio() {
+  if (db.sample) return "";
   if (sample)
     return (
       '<div class="banner">Sample data · Separate from your MT5 accounts ' +
@@ -1035,15 +1041,19 @@ function settings() {
     appearanceOptions() +
       zones("Reporting time zone", "zone", zone) +
       "<p>Changing this setting regroups closes across all accounts. Daily reflections stay on their original calendar dates.</p>" +
-      db.accounts
-        .map((a) => zones(a.name + " · MT5 server clock", a.id, a.clock, true))
-        .join("") +
-      "<p>Confirm your broker’s clock against MT5 history. The initial assumption is seven hours ahead of New York. The journal stays on this Mac.</p>" +
-      btn("connection", "MT5 connection") +
-      btn(
-        sample ? "exit" : "demo",
-        sample ? "Exit demo" : "Explore sample data",
-      ),
+      (db.sample
+        ? btn("reset", "Reset demo")
+        : db.accounts
+            .map((a) =>
+              zones(a.name + " · MT5 server clock", a.id, a.clock, true),
+            )
+            .join("") +
+          "<p>Confirm your broker’s clock against MT5 history. The initial assumption is seven hours ahead of New York. The journal stays on this Mac.</p>" +
+          btn("connection", "MT5 connection") +
+          btn(
+            sample ? "exit" : "demo",
+            sample ? "Exit demo" : "Explore sample data",
+          )),
     "Save settings",
     async ({ zone, ...clocks }) => {
       initialize(await post("settings", { zone, clocks }));
@@ -1271,6 +1281,17 @@ document.addEventListener("click", (e) => {
       );
     case "appearance":
       return window.setAppearance(v);
+    case "reset":
+      if (!db.sample) return;
+      return modal(
+        "Reset demo?",
+        "<p>Delete the demo notes, screenshots and settings in this copy and generate fresh sample trades? This cannot be undone.</p>",
+        "Reset demo",
+        async () => {
+          await post("reset");
+          location.reload();
+        },
+      );
     case "settings":
       return settings();
     case "accounts":
@@ -1361,13 +1382,19 @@ document.addEventListener("click", (e) => {
 async function boot() {
   try {
     initialize(await fetch("/api/state").then((r) => r.json()));
-    const last = db.accounts
-      .map((a) => a.events.at(-1)?.date)
-      .filter(Boolean)
-      .sort()
-      .at(-1);
-    if (last && last < month(today)) focus = last;
+    const last =
+      db.sample?.trades.at(-1)?.date ||
+      db.accounts
+        .map((a) => a.events.at(-1)?.date)
+        .filter(Boolean)
+        .sort()
+        .at(-1);
+    if (db.sample && last) {
+      // Early in a month show the last populated month instead of a mostly blank grid.
+      focus = Number(last.slice(-2)) < 8 ? shift(month(last), -1) : last;
+    } else if (last && last < month(today)) focus = last;
     render();
+    if (db.sample) return;
     sync();
     setInterval(sync, 45000);
   } catch (e) {

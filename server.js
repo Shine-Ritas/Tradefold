@@ -7,12 +7,19 @@ import { randomUUID } from "node:crypto";
 import { settle } from "./engine.js";
 import { poll } from "./bridge.js";
 import { DateTime } from "luxon";
+import { resolve } from "node:path";
+import { demoStore } from "./demo-store.js";
+import { openDemo } from "./scripts/open.js";
+const demoMode = process.argv.includes("--demo");
 process.umask(0o077);
-const home =
-  process.env.TRADEFOLD_HOME ||
-  homedir() + "/Library/Application Support/Tradefold";
+const home = demoMode
+  ? resolve(".tradefold-demo")
+  : process.env.TRADEFOLD_HOME ||
+    homedir() + "/Library/Application Support/Tradefold";
 mkdirSync(home, { recursive: true, mode: 0o700 });
-const db = new DatabaseSync(home + "/journal.sqlite");
+const db = new DatabaseSync(
+  home + (demoMode ? "/sample.sqlite" : "/journal.sqlite"),
+);
 db.exec(`PRAGMA journal_mode=WAL;
  CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY, raw TEXT, clock TEXT, summary TEXT, synced INTEGER);
  CREATE TABLE IF NOT EXISTS notes(id TEXT PRIMARY KEY, details TEXT);
@@ -30,6 +37,7 @@ function transaction(fn) {
     throw e;
   }
 }
+const samples = demoMode ? demoStore(db, run, transaction) : null;
 let active = null,
   working = null,
   version = randomUUID();
@@ -73,6 +81,7 @@ function store(a) {
 }
 function state() {
   return {
+    sample: samples?.load(),
     accounts: db
       .prepare("select summary,clock,synced from accounts order by rowid")
       .all()
@@ -91,8 +100,8 @@ function state() {
     version,
   };
 }
-const port = Number(process.env.PORT || 4187),
-  host = "127.0.0.1:" + port;
+const port = demoMode ? 0 : Number(process.env.PORT || 4187);
+let host;
 const validZone = (z) =>
   typeof z === "string" && DateTime.now().setZone(z).isValid;
 const types = {
@@ -102,7 +111,7 @@ const types = {
   svg: "image/svg+xml",
   html: "text/html",
 };
-createServer(async (req, res) => {
+const server = createServer(async (req, res) => {
   const url = req.url;
   res.setHeader(
     "Content-Security-Policy",
@@ -136,7 +145,12 @@ createServer(async (req, res) => {
         /^\/assets\/[\w.-]+\.(js|css|woff2|svg)$/.test(url)
       ) {
         let path = url === "/" ? "/index.html" : url,
-          bytes = await readFile(new URL("./dist" + path, import.meta.url));
+          bytes = await readFile(
+            new URL(
+              (demoMode ? "./dist-demo" : "./dist") + path,
+              import.meta.url,
+            ),
+          );
         res.writeHead(200, { "Content-Type": types[path.split(".").at(-1)] });
         return res.end(bytes);
       }
@@ -157,10 +171,17 @@ createServer(async (req, res) => {
       chunks.push(chunk);
     }
     const body = JSON.parse(Buffer.concat(chunks).toString());
+    if (samples) {
+      if (url === "/api/sync") return json({ error: "Demo only" }, 403);
+      if (url === "/api/reset") {
+        samples.reset(body.generation);
+        return json(state());
+      }
+    }
     if (url === "/api/sync") {
       if (process.env.TRADEFOLD_TEST)
         return json({ error: "Offline test" }, 503);
-      working ??= poll()
+      working ??= poll(process.env.TRADEFOLD_CONNECTOR)
         .then(store)
         .finally(() => (working = null));
       return json(await working);
@@ -168,6 +189,7 @@ createServer(async (req, res) => {
     if (url === "/api/settings") {
       if (!validZone(body.zone)) throw Error("Check reporting time zone");
       transaction(() => {
+        samples?.check(body.generation);
         for (let [id, z] of Object.entries(body.clocks)) {
           if (z !== "NY+7" && !validZone(z)) throw Error("Check broker time");
           let r = db.prepare("select * from accounts where id=?").get(id);
@@ -191,6 +213,7 @@ createServer(async (req, res) => {
       const { id, details, images } = body;
       if (!/^[\w:-]{1,180}$/.test(id)) throw Error("Invalid entry");
       const saved = transaction(() => {
+        samples?.check(body.generation);
         let photos = db
           .prepare("select id from photos where owner=?")
           .all(id)
@@ -226,6 +249,8 @@ createServer(async (req, res) => {
     }
     json({}, 404);
   } catch (e) {
+    if (samples && e.message.startsWith("Demo reset"))
+      return json({ error: e.message }, 409);
     json(
       {
         error: e.message.startsWith("No response")
@@ -236,4 +261,9 @@ createServer(async (req, res) => {
     );
     console.warn(e.code || e.name);
   }
-}).listen(port, "127.0.0.1", () => console.log("Tradefold http://" + host));
+});
+server.listen(port, "127.0.0.1", () => {
+  host = "127.0.0.1:" + server.address().port;
+  console.log("Tradefold http://" + host);
+  if (demoMode) openDemo("http://" + host);
+});

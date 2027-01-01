@@ -22,7 +22,15 @@ test(
     const port = listener.address().port;
     await new Promise((r) => listener.close(r));
     const server = spawn(process.execPath, ["server.js"], {
-      env: { HOME: home, TRADEFOLD_HOME: home, PORT: String(port) },
+      env: {
+        ...process.env,
+        TRADEFOLD_TEST: "",
+        TRADEFOLD_CONNECTOR: files,
+        USERPROFILE: home,
+        HOME: home,
+        TRADEFOLD_HOME: home,
+        PORT: String(port),
+      },
       stdio: ["ignore", "pipe", "inherit"],
     });
     t.after(async () => {
