@@ -1,48 +1,82 @@
-# Tradefold for macOS
+![Tradefold — Your trades. Your rules.](docs/images/banner.png)
 
-The journal runs on this Mac at http://127.0.0.1:4187/. It is a single-user local app. Anyone able to use the local session can access these records. No network or cloud deployment is included.
+# Tradefold
 
-## Open the journal
+[![Verify](https://github.com/Shine-Ritas/Tradefold/actions/workflows/test.yml/badge.svg)](https://github.com/Shine-Ritas/Tradefold/actions/workflows/test.yml) ![Demo on macOS, Windows and Linux](https://img.shields.io/badge/demo-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-3266fa) ![Storage is local SQLite](https://img.shields.io/badge/storage-local%20SQLite-087e65)
 
-1. Keep using the iPad app on your Mac for trading. To sync, launch **Start MT5 Sync.command** from the project folder when MT5 Desktop is closed. Leave the extra EURUSD chart open while using this method. The startup file disables live algorithmic trading for this session. The script has no order functions. An investor login in Desktop is recommended for account-level read-only access.
-2. Open **Start Tradefold.command**. Keep its Terminal window running. The local web page opens in your browser. To stop automatic sync, close all Tradefold tabs. To stop the web server, press Control-C in its terminal.
-3. Check the account name, the last sync timestamp and **Settings → MT5 server clock**. The broker clock defaults to New York plus seven hours (UTC+2 winter / +3 summer). Confirm against the broker’s history for your dates. The separate reporting zone defaults to the Mac’s zone.
-4. Switch accounts in Desktop to change sync source. Keep the connector running. If the chart closes, start the connector again. The website account selector changes the display only. The calendar opens on the most recent month with activity. Summary cards follow the displayed period. Monthly weekly totals only include days in the displayed month. Click the period title to jump to a date. On narrow screens tap a day for exact amounts. Analytics, Trades and Journal share a date range that can be adjusted from the page header. Currency buttons select a currency for detailed views. All Accounts shows separate subtotals.
+Review trading days, explore patterns and keep a private journal on your computer. Start with sample trades, then ask your coding agent to change any part of your copy.
 
-**Alternative to the startup script** — If you launched Desktop normally, expand Navigator → Services, select Tradefold, and start it. Stop the service from Navigator before switching to the startup script. Use one method at a time. Algo Trading and DLL access are unnecessary. This alternative uses the same export code but has not been tested end to end.
+[![Dark calendar showing sample daily and weekly results](docs/images/calendar-dark.png)](docs/images/calendar-dark.png)
 
-## Balance and P&L
+## Install with your AI agent
 
-Tradefold reads MT5’s account balance at each successful sync. The balance is independent of the date filter and excludes floating P&L. The period P&L includes realized trading results only. Account deposits and withdrawals can change the balance without affecting trading results.
+Copy this into an agent that can work in a local terminal.
 
-The active account shows its current balance and sync time. Other accounts show the last balance saved on this Mac. All Accounts combines saved balances within each currency. Select a currency to see its balance and use Accounts for individual values. An older connector that sends no balance produces an unavailable value, never a fabricated zero.
+```text
+Install https://github.com/Shine-Ritas/Tradefold in a new folder.
+Follow AGENTS.md and skills/tradefold/SKILL.md. Launch the demo,
+verify the sample dashboard and give me the local link.
+```
 
-## Review trades
+No trading account, API key or skill installer is required. An agent running in a hosted workspace will start the app there. Use a local agent to open it directly on your computer.
 
-- In **Trades**, choose **Positions** to see one result per completed position. The date filter uses the final closing date. Choose **Exits** to see each realized amount on its own date. Wins and losses use the selected view’s amount.
-- Filter by direction, outcome or review status. Search multiple words across symbols, dates, ratings and journal fields. Use **Reset** to clear these filters without changing the date range.
-- In **Analytics**, select a report row label to inspect the matching trades. Growth tables show realized exits. Trade, time and journal reports show completed positions.
-- In **Journal**, choose **View unreviewed** to find positions awaiting review. Each position shares one journal across its exits. The detail panel includes the full exit sequence, even if some exits were outside the filtered period.
-- Use the sun or moon button to switch themes, or choose System in Settings to follow macOS.
+[Agent instructions](AGENTS.md) · [Reusable skill](skills/tradefold/SKILL.md) · [Troubleshooting](skills/tradefold/references/troubleshooting.md)
 
-## Data and calculation rules
+## Run it yourself
 
-The browser requests a sync on opening and every 45 seconds while open. Browser background throttling, connection loss or sleep can delay checks. No web tab means no new sync requests. An outstanding request may finish. The MT5 program waits for a short-lived file request under MQL5/Files/Tradefold. It does not make external requests or ask for your login. Desktop itself connects to the broker. Closing Desktop leaves previously saved data available.
+Install Git and [Node.js](https://nodejs.org/) 24 LTS or Node 22.22+ on the 22 release line.
 
-The local SQLite file lives in ~/Library/Application Support/Tradefold/journal.sqlite. It stores available buy/sell fills, closed results, preferences, journals and screenshots. The database is separate from browser storage and from the prototype. There is no automatic backup. Keep local files private. Demo trades are synthetic and separate. Data from the earlier prototype is not imported.
+```sh
+git clone https://github.com/Shine-Ritas/Tradefold.git
+cd Tradefold
+npm ci
+npm run demo
+```
 
-- The connector refreshes available deal history and merges by broker server, account and deal ticket. Earlier saved fills remain if history becomes shorter. Deal cancellations or adjustments recorded as separate balance entries require reconciliation. No open-position monitoring, deposits or balance-only costs are included.
-- The calendar uses realized exits. Entry charges are allocated proportionally over closes. The completed trade’s total determines its outcome and expectancy on its last close. Win rate counts flat trades in the denominator. Risk reports use peaks from the start of the selected period. Time reports classify the first entry in the reporting zone. Session windows use 08:00–17:00 local time in Tokyo, London and New York.
-- Select a date for daily notes or a close for the shared position journal. Screenshot types are PNG, JPEG and WebP. To finish a review, check Mark as reviewed and save. Detailed reports load on the Analytics tab. Saved daily reflections stay on the date you chose when the reporting zone changes.
+The demo opens in your browser. If it doesn’t, use the link printed in the terminal. Keep that terminal open. Press Ctrl+C to stop, then run `npm run demo` in the same folder to reopen your journal. The port can change on each launch.
 
-## Development
+## Explore the journal
 
-Use Node 22.22 or later. Run `npm ci`, `npm test`, `npm run build`, then `npm start`. Rebuild after source changes. The production server binds to 127.0.0.1 only. No cloud keys or paid dependencies are needed. Vite builds the UI. Node serves local assets and SQLite. Reports are lazy-loaded.
+All figures and entries in these screenshots are synthetic. Click an image to see the full view.
 
-To rebuild both connector variants for the official MetaQuotes Mac installation, quit MT5 Desktop and run `bash connector/compile.sh` then `bash connector/script.sh`. This installs the project’s source and compiled programs under the MT5 Wine prefix. The service and startup script share connector/Tradefold.mq5. The startup launcher uses connector/start.ini. The chart symbol must exist on the connected server. Review the server clock for other brokers.
+| Calendar · Light mode | Analytics |
+| --- | --- |
+| [![Sample calendar in light mode](docs/images/calendar-light.png)](docs/images/calendar-light.png) | [![Cumulative P&L and outcomes](docs/images/analytics.png)](docs/images/analytics.png) |
+| Jump to a date and compare daily and weekly totals. | Inspect win rate, expectancy, drawdown and costs. |
+| **Trades** | **Journal** |
+| [![Trade history and review filters](docs/images/trades.png)](docs/images/trades.png) | [![Trade journal with strategy and lessons](docs/images/journal.png)](docs/images/journal.png) |
+| Filter by outcome, direction or review status. | Record your strategy, mood, screenshots and lessons. |
 
-## Verify an MT5 account switch
+<details>
+<summary>See the narrow screen layout</summary>
 
-Open Accounts → Verify account switching. Wait for the current Desktop login to appear, then switch in MT5 Desktop to a second account you own. Leave the sync chart running. When the second account appears, return to the first in Desktop. Tradefold refreshes automatically or you can click Check now. No trades are required. Changing the dashboard filter does not switch MT5.
+<img src="docs/images/mobile.png" alt="Compact calendar with weekly totals" width="320">
 
-The check compares saved exit records and journal entries for both accounts during the round trip. New trades, corrections or note edits during the check can cause an inconclusive result. It cannot verify broker history outside the data returned by the terminal.
+</details>
+
+## Make it yours
+
+Give the same agent a follow-up request.
+
+> Add a monthly profit goal next to Net P&L. Keep separate goals for each currency.
+
+> Change the accent color to violet and check both themes on a narrow screen.
+
+> Add a setup quality field to each review and compare results by rating.
+
+Edit the source directly. Save local changes before pulling updates and review merge conflicts. See the [source map](skills/tradefold/references/architecture.md) and [customization guide](skills/tradefold/references/customization.md). Run `npm run verify` for tests, builds and the two-copy demo check. Rebuild with `npm run demo` after editing. The Vite dev server alone lacks the journal API.
+
+## Storage and reset
+
+Each clone stores sample trades, notes, settings and screenshots in `.tradefold-demo/sample.sqlite`. This directory is ignored by Git. **Settings → Reset demo** clears this copy’s demo journal and generates new trades after confirmation. Theme preferences use browser storage. Deleting the checkout also deletes its demo journal.
+
+Tradefold binds to the local machine. Anyone with access to your local session may see the journal. Keep databases and screenshots private. Stop the server before backing up its data folder.
+
+## Optional live MetaTrader 5 sync
+
+| Mode | Platforms | Data |
+| --- | --- | --- |
+| Automatic demo | macOS, Windows, Linux | Persistent samples per checkout |
+| Live MT5 connector | macOS with MT5 Desktop | Separate journal and read-only history sync |
+
+The standalone demo never starts MT5. For live use, follow the [Mac setup and calculation guide](docs/mt5-setup.md). The website checks the active Desktop account while open. Verify your broker clock and compare results with account history before relying on totals.
