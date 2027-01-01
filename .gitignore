@@ -1,0 +1,23 @@
+node_modules/
+dist/
+.playwright-cli/
+__pycache__/
+
+# Local configuration and OS files
+.DS_Store
+.env
+.env.*
+!.env.example
+*.log
+
+# Private journal, MT5 history and connector output
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.csv
+*.tsv
+request.txt
+*.tmp
+*.ex5
+backups/
