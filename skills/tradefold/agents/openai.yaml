@@ -1,0 +1,4 @@
+interface:
+  display_name: "Tradefold"
+  short_description: "Launch and customize a local Tradefold trading journal"
+  default_prompt: "Use $tradefold to launch the local demo and verify the sample calendar."
